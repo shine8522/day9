@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Min Cost Path with at most k Intermediate Nodes: Full Code Handout</title>
+<meta name="claude:search" content="Interactive DSA handout: minimum cost path in a directed weighted graph with at most k intermediate nodes. Line-by-line reasons for the C++ recursion and memoization code, animated dry run with call stack and dp table, why dp[node] fails, and a doubts section.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7f7f4;--fg:#1d1d1b;--mut:#66665f;--card:#fff;--line:#d9d9d2;--acc:#2f6fed;--ok:#1a8f4c;--warn:#c9650a;--bad:#d03030;--code:#f0f0ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#ececea;--mut:#9a9a94;--card:#1f2026;--line:#34353d;--acc:#6b9bff;--ok:#4cc27e;--warn:#f0974a;--bad:#f06a6a;--code:#191a1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#ececea;--mut:#9a9a94;--card:#1f2026;--line:#34353d;--acc:#6b9bff;--ok:#4cc27e;--warn:#f0974a;--bad:#f06a6a;--code:#191a1f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:14px}
+h1{font-size:21px;margin:6px 0}h2{font-size:17px;margin:26px 0 8px;padding-top:8px;border-top:1px solid var(--line)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.c h3{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.g{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-top:10px}@media(max-width:760px){.g{grid-template-columns:1fr}}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:760px){.g3{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+button,select{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.4}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.say{border-left:4px solid var(--acc);background:var(--card);padding:6px 10px;border-radius:6px;margin:8px 0;min-height:68px}
+pre{margin:0;background:var(--code);border-radius:8px;padding:8px 0;font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+pre div{padding:0 10px;white-space:pre;cursor:pointer}pre div:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+pre div.h{background:color-mix(in srgb,var(--acc) 25%,transparent);box-shadow:inset 3px 0 var(--acc)}
+.st div{font:13px ui-monospace,Menlo,Consolas,monospace;padding:3px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:4px}
+.st div:first-child{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent)}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:center}td,th{border:1px solid var(--line);padding:3px}
+td.x{color:var(--mut)}td.hit{background:color-mix(in srgb,var(--ok) 35%,transparent);font-weight:700}td.sto{background:color-mix(in srgb,var(--warn) 35%,transparent);font-weight:700}
+.log{font:12.5px ui-monospace,Menlo,Consolas,monospace;max-height:120px;overflow:auto}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+.m{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.why b{color:var(--acc)}.why .br{margin-top:6px;color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px}summary{cursor:pointer;font-weight:600}
+ul{padding-left:18px;margin:4px 0}.hide{display:none}.q{font-size:20px;font-weight:700;text-align:center}
+@media print{button,select{display:none}details{break-inside:avoid}}
+</style></head><body><div class="w">
+<h1>Min cost path with at most <code>k</code> intermediate nodes</h1>
+<div class="m">Recursion to memoization. Har line ka reason, full dry run, aur saare doubts, ek jagah.</div>
+
+<h2>1. Problem</h2>
+<div class="c"><ul>
+<li>Directed weighted graph, <code>n</code> nodes (<code>0..n-1</code>), edges list <code>edges[i] = {u, v, w}</code>: <code>u → v</code> ka weight <code>w</code>.</li>
+<li><code>src</code> se <code>dst</code> tak <b>minimum total cost</b>, jahan path mein <b>at most <code>k</code> intermediate nodes</b> hon. Path na bane to <code>-1</code>.</li>
+<li><b>Intermediate node</b> = <code>src</code> aur <code>dst</code> ke beech wale nodes. <code>m</code> intermediate ⇒ <code>m+2</code> nodes ⇒ <code>m+1</code> edges. Isliye <code>k</code> intermediate ⇒ <b>at most <code>k+1</code> edges</b>.</li>
+<li>Minimum <i>cost</i> chahiye, minimum edges nahi. "At most" matlab <code>k+1</code> ya usse kam edges chalegi.</li></ul></div>
+
+<h2>2. Intuition: teen alag cheezein</h2>
+<div class="g3">
+<div class="c"><h3>Cost from source</h3>src se abhi tak ka kharcha. Hum ise <b>store ya pass nahi</b> karte.</div>
+<div class="c"><h3>Additional cost</h3>Current node se <code>dst</code> tak ka minimum kharcha. <b>Function yehi return karta hai.</b></div>
+<div class="c"><h3>remainingEdges</h3>Abhi aur kitni edges <b>le sakte hain</b> (bacha hua budget, use hua nahi). Start: <code>k+1</code>.</div></div>
+<div class="c" style="margin-top:8px"><b>Chain:</b> DFS se saare paths try karo → ek hi node alag raston se aata hai → agar <b>same node + same remainingEdges</b> par pahunche, to aage ka kaam bilkul same hai → uska answer ek baar nikalo, store karo, reuse karo.<br>
+<b><code>dp[node][remainingEdges]</code></b> = <code>node</code> se <code>dst</code> tak minimum additional cost, jab <b>at most</b> <code>remainingEdges</code> edges aur use kar sakte hain. Possible nahi ⇒ <code>INF</code>.</div>
+
+<h2>3. Code + dry run (graph: 0→1 (2), 0→2 (3), 1→3 (2), 2→3 (1), 3→4 (2); src=0, dst=4, k=2, budget=3)</h2>
+<div class="ctl" id="modes"></div>
+<div class="ctl"><button id="bp">◀ Prev</button><button id="bn">Next ▶</button><button id="bpl">Play</button><button id="br">Reset</button>
+<select id="sp"><option value="1500">Slow</option><option value="900" selected>Normal</option><option value="450">Fast</option></select><span class="m" id="cnt"></span></div>
+<div class="say" id="say"></div>
+<div class="g">
+<div class="c"><h3>Graph</h3><svg id="gs" viewBox="0 0 550 290"></svg><div class="m">Blue ring = current call. Light blue = nodes on call stack. Orange = edge being tried.</div></div>
+<div style="display:grid;gap:10px;align-content:start">
+<div class="c"><h3>Call stack (top first)</h3><div class="st" id="st"></div></div>
+<div class="c" id="dpbox"><h3>dp table</h3><div id="dp"></div><div class="m">– = -1 (not computed). Orange = just stored. Green = cache hit. Column 0 kabhi use nahi hota (base case pehle return).</div></div></div></div>
+<div class="g">
+<div class="c"><h3>C++ (kisi bhi line par click karo)</h3><pre id="code"></pre></div>
+<div style="display:grid;gap:10px;align-content:start">
+<div class="c why" id="why"></div>
+<div class="c"><h3>Return journey</h3><div class="log" id="log"></div></div></div></div>
+
+<h2>4. Same node, alag remainingEdges ⇒ alag answer</h2>
+<div class="c m" style="margin-bottom:8px">Alag example graph (upar wale se alag): <code>3→4 (10)</code>, <code>3→5 (1)</code>, <code>5→4 (1)</code>, dst = 4.</div>
+<div class="ctl"><button id="c2">explore(3, remainingEdges = 2)</button><button id="c1">explore(3, remainingEdges = 1)</button></div>
+<div class="g"><div class="c"><svg id="cs" viewBox="0 0 430 160"></svg></div><div class="c" id="cr"></div></div>
+<div class="c" style="margin-top:8px">Isliye sirf <code>dp[3]</code> kaafi nahi: ek budget ka jawab doosre budget par galat hoga. Dhyan rahe: budget badalne par answer <i>hamesha</i> nahi badalta, <i>badal sakta hai</i>, kyunki available routes ka set badal sakta hai (upar wale main graph mein <code>3→4</code> ka ek hi route hai, wahan same rehta).</div>
+
+<h2>5. Doubts</h2>
+<details><summary>Base cases ka order kyun: pehle <code>node == dst</code>, phir <code>remainingEdges == 0</code>?</summary>Ek edge <code>0→1</code> (weight 5), <code>src=0, dst=1, k=0</code>, budget 1. Call <code>explore(1, 0)</code> aati hai: budget 0 hai <b>par dst mil chuka hai</b>. Sahi order mein <code>0</code> return hota hai, answer 5. Ulta order mein INF return hota, valid path reject hokar answer <code>-1</code> aata. Last allowed edge par dst milna valid hai.</details>
+<details><summary>Recursion ke andar <code>INF</code> kyun, <code>-1</code> kyun nahi?</summary><code>min()</code> lete hain. INF bahut bada hai, to invalid path kabhi minimum nahi banta. <code>-1</code> sabse chhota hota aur galat jeet jaata. <code>-1</code> sirf bahar, <code>findCheapestPrice</code> ke return mein.</details>
+<details><summary><code>cost != INF</code> check kyun?</summary><code>INF + w</code> ka matlab "impossible path + kuch" hota hai, jo meaningless hai (aur INT_MAX hota to overflow). Invalid branch seedha skip.</details>
+<details><summary>Source se ab tak ka cost (running sum) pass kyun nahi karte?</summary>Function ki definition "node se aage ka cost" hai. Sum pass karte to state <code>(node, remainingEdges, sum)</code> ban jaati aur same state lagbhag kabhi repeat nahi hoti, to cache bekaar. Prefix cost wapas aate waqt khud ban jaata hai: har level <code>w + cost</code> jodta hai.</details>
+<details><summary><code>visited</code> array kyun nahi?</summary>Cycles se bachne ke liye hota hai, par yahan har call par budget strictly ghatta hai, to cycle mein bhi recursion 0 par ruk jaati hai. Aur global visited galat bhi hota: ek route se node mark ho gaya to doosre route (alag remainingEdges ke saath, jo shayad sasta ho) se us tak jaana block ho jaata.</details>
+<details><summary>DP mein <code>k+2</code> columns kyun? Column 0 ka kya?</summary>Initial budget <code>k+1</code>, aur har call par 1 ghatta hai, to values <code>0..k+1</code>: yaani <code>k+2</code>. <code>remainingEdges == 0</code> par base case pehle hi return kar deta hai, isliye column 0 kabhi read/write nahi hota. Sirf indexing safe rakhta hai.</details>
+<details><summary><code>-1</code> marker safe kyun hai?</summary>Edge weights non-negative maante hain. Stored values ya to valid cost (≥ 0) hoti hain ya <code>INF</code>. Koi real answer <code>-1</code> nahi ho sakta.</details>
+<details><summary><code>dp</code> ko reference se kyun pass karein?</summary>Saari recursive calls ko ek hi table share karna hai. By value pass karne par har call apni copy mein likhegi (cache share nahi hoga) aur poora table baar-baar copy hoga.</details>
+<details><summary><code>dp[node][remainingEdges] = ans</code> ke saath <code>INF</code> bhi store kyun?</summary>Taaki impossible states bhi dobara explore na hon. "Possible nahi" bhi ek valid, reuse-able jawab hai.</details>
+<details><summary>Cycle wale graph mein infinite loop to nahi hoga?</summary>Nahi. Har call par <code>remainingEdges</code> 1 ghatta hai aur 0 par base case rok deta hai.</details>
+
+<h2>6. Complexity (V nodes, E edges, K = k+1)</h2>
+<div class="c"><ul>
+<li><b>Plain recursion:</b> har call har outgoing edge par naya call banata hai, depth K. Agar har node ke <code>d</code> outgoing edges hon, worst case <code>O(d<sup>K</sup>)</code>: exponential, kyunki same <code>(node, remainingEdges)</code> baar-baar compute hota hai.</li>
+<li><b>Memoization:</b> distinct states at most <code>V × K</code> (remainingEdges 1..K). Har state ek hi baar expand hoti hai, aur uske outgoing edges ek baar scan hote hain. Total <code>O(K · (V + E))</code>.</li>
+<li><b>Space:</b> dp <code>O(V · K)</code>, adjacency list <code>O(V + E)</code>, recursion stack <code>O(K)</code>.</li></ul></div>
+</div>
+<script>
+const P={0:[60,145],1:[200,60],2:[200,230],3:[350,145],4:[490,145]},Ed=[[0,1,2],[0,2,3],[1,3,2],[2,3,1],[3,4,2]],INF=1e9,DST=4,B=3;
+function sim(memo){const S=[],dp={},st=[],lg=[];
+ const sn=(k,node,edge,text,x)=>S.push({k,node,edge,stack:st.map(a=>a.slice()),dp:{...dp},text,hit:x&&x.hit,sto:x&&x.sto,log:lg.slice()});
+ function ex(n,r){st.push([n,r]);sn('sig',n,null,`<b>explore(${n}, remainingEdges=${r})</b> call hui: node ${n} par hain, abhi aur max ${r} edges le sakte hain.`);
+  if(n==DST){sn('b1',n,null,`<b>node == dst</b>: bacha kaam 0, additional cost <b>0</b> return. (remainingEdges=${r} hai, par dst check pehle hota hai.)`);lg.push(`explore(${n},${r}) → 0`);st.pop();return 0}
+  if(r==0){sn('b2',n,null,`remainingEdges == 0 aur dst nahi: <b>INF</b> return.`);lg.push(`explore(${n},${r}) → INF`);st.pop();return INF}
+  const key=n+','+r;
+  if(memo&&dp[key]!==undefined){const v=dp[key];sn('memo',n,null,`<b>Cache hit.</b> dp[${n}][${r}] = ${v} pehle se stored hai. Loop chalaye bina seedha <b>${v}</b> return.`,{hit:key});lg.push(`explore(${n},${r}) → ${v} (cache hit)`);st.pop();return v}
+  sn('init',n,null,`ans = INF: abhi koi valid path nahi mila.`+(memo?` dp[${n}][${r}] abhi -1 hai, compute karna padega.`:''));
+  let ans=INF;
+  for(const [u,v,w] of Ed)if(u==n){
+   sn('loop',n,[u,v],`Edge <b>${u}→${v}</b> (weight ${w}) try karte hain.`);
+   sn('rec',n,[u,v],`explore(${v}, ${r-1}) call: edge use hui, to remainingEdges ${r} → ${r-1}.`);
+   const c=ex(v,r-1),old=ans;
+   if(c==INF)sn('upd',n,[u,v],`explore(${v}, ${r-1}) ne INF diya: skip.`);
+   else{ans=Math.min(ans,w+c);sn('upd',n,[u,v],`Wapas aaye: cost = ${c}. Is edge se ${w} + ${c} = <b>${w+c}</b>. ans = min(${old==INF?'INF':old}, ${w+c}) = <b>${ans}</b>.`)}}
+  if(memo){dp[key]=ans;sn('ret',n,null,`Loop khatam. <b>dp[${n}][${r}] = ${ans}</b> store kiya aur ${ans} return.`,{sto:key})}
+  else sn('ret',n,null,`Loop khatam. Node ${n} se dst tak minimum additional cost = <b>${ans}</b>, return.`);
+  lg.push(`explore(${n},${r}) → ${ans}`);st.pop();return ans}
+ const f=ex(0,B);
+ S.push({k:'o6',node:0,edge:null,stack:[],dp:{...dp},text:`<b>Final answer = ${f}.</b> Dono paths (0→1→3→4 aur 0→2→3→4) ka cost 6 hai. ${memo?'explore(3,1) ek hi baar expand hua, doosri baar cache hit.':'explore(3,1) do baar expand hua.'}`,log:lg.slice()});
+ return S}
+const same=s=>({r:s,m:s});
+const CODE=[
+{k:'inf',...same('const int INF = 1e9;')},
+{k:'sig',r:'int explore(adj, node, dst, remainingEdges) {',m:'int explore(adj, node, dst, remainingEdges, dp) {'},
+{k:'b1',...same('  if (node == dst) return 0;')},
+{k:'b2',...same('  if (remainingEdges == 0) return INF;')},
+{k:'memo',m:'  if (dp[node][remainingEdges] != -1)\n    return dp[node][remainingEdges];'},
+{k:'init',...same('  int ans = INF;')},
+{k:'loop',...same('  for (auto& e : adj[node]) {')},
+{k:'rec',r:'    int cost = explore(adj, e.first, dst, remainingEdges - 1);',m:'    int cost = explore(adj, e.first, dst, remainingEdges - 1, dp);'},
+{k:'upd',...same('    if (cost != INF) ans = min(ans, e.second + cost);')},
+{...same('  }')},
+{k:'ret',r:'  return ans;',m:'  return dp[node][remainingEdges] = ans;'},
+{...same('}')},{...same('')},
+{k:'o1',...same('int findCheapestPrice(int n, vector<vector<int>>& edges, int src, int dst, int k) {')},
+{k:'o2',...same('  vector<vector<pair<int,int>>> adj(n);')},
+{k:'o3',...same('  for (auto& e : edges) adj[e[0]].push_back({e[1], e[2]});')},
+{k:'o4',m:'  vector<vector<int>> dp(n, vector<int>(k + 2, -1));'},
+{k:'o5',r:'  int ans = explore(adj, src, dst, k + 1);',m:'  int ans = explore(adj, src, dst, k + 1, dp);'},
+{k:'o6',...same('  return ans == INF ? -1 : ans;')},{...same('}')}];
+const WHY={
+inf:['Impossible path ka marker. Bada value, jo kisi bhi real path cost se zyada ho (yahan maante hain real cost < 1e9).','Chhota INF rakha to koi valid path bhi "impossible" jaisa dikhega.'],
+sig:['State = <code>(node, remainingEdges)</code>. <code>adj</code> aur <code>dst</code> kabhi nahi badlte, isliye state mein nahi. Return value = node se <code>dst</code> tak additional cost. <code>adj</code> reference se, taaki har call mein graph copy na ho.'+'','dp by value pass kiya to har call apni copy mein likhegi: cache kabhi share nahi hoga.'],
+b1:['<code>dst</code> par pahunch gaye: bacha hua kaam 0, to additional cost <b>0</b>.','Budget check se neeche rakha to last allowed edge par <code>dst</code> milne wala valid path reject ho jaata (Doubts mein example).'],
+b2:['Budget khatam aur <code>dst</code> nahi mila: ek bhi edge aur nahi le sakte, path invalid. <code>INF</code> isliye ki <code>min()</code> ise kabhi nahi chunta.','Hata diya to cycle mein recursion rukegi nahi (aur budget negative hoga). <code>-1</code> return kiya to <code>min()</code> use jeet jaayega.'],
+memo:['Is exact <code>(node, remainingEdges)</code> ka jawab pehle nikal chuka ho to loop dobara nahi chalta, poora sub-tree skip. Base cases ke <b>baad</b> isliye: wo sasti hain, aur <code>remainingEdges==0</code> par dp access karna hi nahi.','Hata diya to same subproblem baar-baar compute hoga: exponential.'],
+init:['Abhi koi valid path nahi mila, to sabse bura value (<code>INF</code>) se shuru, taaki <code>min()</code> sahi chale.','0 se shuru kiya to <code>min()</code> hamesha 0 dega.'],
+loop:['Current node se nikalne wala har edge ek alag choice hai. Minimum ke liye sabko try karna padega.','Sirf ek edge try ki to sasta path chhoot sakta hai.'],
+rec:['<code>e.first</code> = agla node. Ek edge use hui, isliye budget <b>−1</b>. Return value = <b>agle node se</b> <code>dst</code> tak additional cost (src se nahi).','Budget nahi ghataya to limit follow nahi hogi aur cycle mein infinite recursion.'],
+upd:['Is edge se additional cost = <code>e.second</code> (edge weight) + <code>cost</code> (aage ka). <code>cost == INF</code> ho to skip: invalid path mein kuch jodna meaningless.','Prefix (src se ab tak) cost yahan nahi jodte: function suffix return karta hai. Prefix wapas aate waqt har level apna weight jodkar khud ban jaata hai.'],
+ret:[['Saare neighbours ke baad <code>ans</code> = is node se <code>dst</code> tak minimum additional cost. Koi valid path nahi mila to <code>INF</code> hi rehta hai.',''],['Ek line, do kaam: jawab <code>dp</code> mein <b>store</b> (agli baar reuse) aur caller ko <b>return</b>. <code>INF</code> bhi store hota hai, taaki impossible states dobara explore na hon.','']],
+o1:['Outer function. <code>edges[i] = {u, v, w}</code>. Recursion ke liye graph aur memo yahin taiyaar hote hain.',''],
+o2:['Har node ke outgoing edges seedha chahiye. <code>edges</code> list har baar scan karni padti. <code>adj[u]</code> = <code>u</code> ke saare <code>{v, w}</code>.',''],
+o3:['Har edge <code>{u, v, w}</code> ko <code>adj[u]</code> mein <code>{v, w}</code> ki tarah daalo. Graph <b>directed</b> hai, isliye <code>adj[v]</code> mein <code>u</code> nahi daalte.',''],
+o4:['<code>n</code> rows (nodes), <code>k+2</code> columns: <code>remainingEdges</code> ki values <code>0..k+1</code>. <code>-1</code> = abhi compute nahi hua; weights non-negative hain, to koi real answer <code>-1</code> nahi ho sakta.',''],
+o5:['<code>k</code> intermediate nodes ⇒ at most <b><code>k+1</code></b> edges, yahi starting budget hai.',''],
+o6:['Recursion ke andar impossible = <code>INF</code>. Problem <code>-1</code> maangti hai, to conversion sirf yahin, ek baar.','']};
+let mode='rec',S=sim(false),i=0,timer=null,sel=null;const $=id=>document.getElementById(id);
+function mk(){$('modes').innerHTML='';[['rec','Plain recursion'],['memo','Memoization']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=k==mode?'on':'';b.onclick=()=>{mode=k;S=sim(k=='memo');i=0;sel=null;stop();mk();render()};$('modes').appendChild(b)})}
+const MK=c=>`m${c.replace(/\W/g,'')}`;
+function ar(a,b,col,w,r1=24,r2=27){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;const sx=a[0]+ux*r1,sy=a[1]+uy*r1,ex=b[0]-ux*r2,ey=b[1]-uy*r2;return {l:`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${w}" marker-end="url(#${MK(col)})"/>`,mx:(sx+ex)/2-uy*13,my:(sy+ey)/2+ux*13}}
+const defs=()=>'<defs>'+['var(--mut)','var(--acc)','var(--warn)','var(--ok)','var(--bad)'].map(c=>`<marker id="${MK(c)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')+'</defs>';
+function render(){const s=S[i],on=new Set(),rem={};s.stack.forEach((a,j)=>{rem[a[0]]=a[1];if(j)on.add(s.stack[j-1][0]+'-'+a[0])});
+ let h=defs();Ed.forEach(([u,v,w])=>{const act=s.edge&&s.edge[0]==u&&s.edge[1]==v,c=act?'var(--warn)':on.has(u+'-'+v)?'var(--acc)':'var(--mut)',a=ar(P[u],P[v],c,act?4:on.has(u+'-'+v)?3:1.5);h+=a.l+`<text x="${a.mx}" y="${a.my+4}" text-anchor="middle" font-size="13" font-weight="600" style="fill:${c}">${w}</text>`});
+ for(const n in P){const [x,y]=P[n],top=s.stack.length&&s.stack[s.stack.length-1][0]==n,inS=n in rem;h+=`<circle cx="${x}" cy="${y}" r="22" style="fill:${inS?'color-mix(in srgb,var(--acc) 22%,var(--card))':'var(--card)'};stroke:${top?'var(--acc)':n==DST?'var(--ok)':'var(--mut)'}" stroke-width="${top?4:n==DST?3:1.5}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--fg)">${n}</text>`;
+  if(n==0)h+=`<text x="${x}" y="${y-30}" text-anchor="middle" font-size="12" style="fill:var(--mut)">src</text>`;if(n==DST)h+=`<text x="${x}" y="${y-30}" text-anchor="middle" font-size="12" style="fill:var(--ok)">dst</text>`;
+  if(inS)h+=`<text x="${x}" y="${y+40}" text-anchor="middle" font-size="12" style="fill:var(--acc)">rem=${rem[n]}</text>`}
+ $('gs').innerHTML=h;$('say').innerHTML=s.text;$('cnt').textContent=`Step ${i+1} / ${S.length}`;
+ $('st').innerHTML=s.stack.length?s.stack.slice().reverse().map(a=>`<div>explore(${a[0]}, ${a[1]})</div>`).join(''):'<div class="m">(empty)</div>';
+ $('dpbox').classList.toggle('hide',mode!='memo');
+ let t='<table><tr><th>node</th>'+[0,1,2,3].map(r=>`<th>rem ${r}</th>`).join('')+'</tr>';
+ for(let n=0;n<5;n++){t+=`<tr><th>${n}</th>`;for(let r=0;r<4;r++){const k=n+','+r,v=s.dp[k],c=s.hit==k?'hit':s.sto==k?'sto':v===undefined?'x':'';t+=`<td class="${c}">${v===undefined?(r==0?'n/a':'–'):v>=INF?'INF':v}</td>`}t+='</tr>'}
+ $('dp').innerHTML=t+'</table>';
+ const key=sel||s.k;
+ $('code').innerHTML=CODE.filter(c=>mode=='memo'?c.m!==undefined:c.r!==undefined).map(c=>`<div data-k="${c.k||''}" class="${c.k&&c.k==key?'h':''}">${(mode=='memo'?c.m:c.r).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+ [...$('code').children].forEach(d=>{if(d.dataset.k)d.onclick=()=>{sel=d.dataset.k;render()}});
+ let w=WHY[key];if(key=='ret')w=WHY.ret[mode=='memo'?1:0];
+ $('why').innerHTML=w?`<h3>Is line ka reason</h3><b>Kyun hai:</b> ${w[0]}${w[1]?`<div class="br"><b>Hata/badal diya to:</b> ${w[1]}</div>`:''}`:'<h3>Is line ka reason</h3>Koi line chuno.';
+ $('log').innerHTML=s.log.length?s.log.map(l=>`<div>${l}</div>`).join(''):'<span class="m">Abhi koi call return nahi hui.</span>';$('log').scrollTop=1e5;
+ $('bp').disabled=i==0;$('bn').disabled=i==S.length-1}
+function stop(){clearInterval(timer);timer=null;$('bpl').textContent='Play'}
+function play(){if(timer)return stop();if(i==S.length-1)i=0;$('bpl').textContent='Pause';timer=setInterval(()=>{if(i<S.length-1){i++;sel=null;render()}else stop()},+$('sp').value)}
+$('bn').onclick=()=>{stop();if(i<S.length-1){i++;sel=null;render()}};$('bp').onclick=()=>{stop();if(i>0){i--;sel=null;render()}};
+$('br').onclick=()=>{stop();i=0;sel=null;render()};$('bpl').onclick=play;$('sp').onchange=()=>{if(timer){stop();play()}};
+const CP={3:[50,100],5:[200,30],4:[380,100]};
+function cc(c){$('c2').className=c==2?'on':'';$('c1').className=c==1?'on':'';const via=c==2?'var(--ok)':'var(--bad)';let h=defs();
+ [[3,4,10,'var(--acc)',0],[3,5,1,via,c==1],[5,4,1,via,c==1]].forEach(([a,b,w,col,d])=>{const r=ar(CP[a],CP[b],col,3);h+=r.l.replace('/>',d?' stroke-dasharray="6 5"/>':'/>')+`<text x="${r.mx}" y="${r.my+4}" text-anchor="middle" font-size="13" font-weight="600" style="fill:${col}">${w}</text>`});
+ [3,5,4].forEach(n=>{const [x,y]=CP[n];h+=`<circle cx="${x}" cy="${y}" r="22" style="fill:var(--card);stroke:${n==3?'var(--acc)':n==4?'var(--ok)':'var(--mut)'}" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--fg)">${n}</text>`});
+ $('cs').innerHTML=h;
+ $('cr').innerHTML=(c==2?`<b>remainingEdges = 2</b> (at most 2)<br>Direct <code>3→4</code>: 1 edge, cost 10 <span class="ok">✓</span><br><code>3→5→4</code>: 2 edges, cost 1+1 = 2 <span class="ok">✓</span><p>Minimum additional cost = <b>2</b>, yaani <code>dp[3][2] = 2</code></p>`:`<b>remainingEdges = 1</b> (at most 1)<br>Direct <code>3→4</code>: 1 edge, cost 10 <span class="ok">✓</span><br><code>3→5→4</code>: 2 edges <span class="bad">✗ budget se zyada</span><p>Minimum additional cost = <b>10</b>, yaani <code>dp[3][1] = 10</code></p>`)+'<p class="m">Same node 3, alag answers: 2 aur 10.</p>'}
+$('c2').onclick=()=>cc(2);$('c1').onclick=()=>cc(1);
+mk();render();cc(2);
+</script></body></html>
